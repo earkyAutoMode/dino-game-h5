@@ -1,0 +1,12 @@
+{
+  "name": "dino-game-h5",
+  "version": "1.0.0",
+  "description": "A simple Dino Run H5 game",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

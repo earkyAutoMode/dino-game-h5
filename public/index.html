@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dino Run H5</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #f7f7f7; font-family: 'Courier New', Courier, monospace; }
+        canvas { display: block; margin: 0 auto; background-color: #fff; border-bottom: 2px solid #535353; }
+        #game-container { position: relative; width: 100%; max-width: 800px; margin: 50px auto; }
+        #score { position: absolute; top: 10px; right: 10px; font-size: 20px; color: #535353; }
+        #game-over { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        #game-over h1 { color: #535353; margin-bottom: 20px; }
+        #game-over button { padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #535353; color: white; border: none; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="score">Score: 0</div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="game-over">
+            <h1>GAME OVER</h1>
+            <button onclick="resetGame()">Restart</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('game-over');
+
+        canvas.width = 800;
+        canvas.height = 200;
+
+        let score = 0;
+        let gameActive = true;
+        let gravity = 0.6;
+        let obstacles = [];
+        let gameSpeed = 5;
+
+        const dino = {
+            x: 50,
+            y: canvas.height - 40,
+            width: 40,
+            height: 40,
+            dy: 0,
+            jumpForce: 12,
+            grounded: true,
+            color: '#535353',
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            },
+            jump() {
+                if (this.grounded) {
+                    this.dy = -this.jumpForce;
+                    this.grounded = false;
+                }
+            },
+            update() {
+                if (!this.grounded) {
+                    this.dy += gravity;
+                    this.y += this.dy;
+                }
+                if (this.y + this.height > canvas.height) {
+                    this.y = canvas.height - this.height;
+                    this.dy = 0;
+                    this.grounded = true;
+                }
+                this.draw();
+            }
+        };
+
+        class Obstacle {
+            constructor() {
+                this.width = 20 + Math.random() * 30;
+                this.height = 30 + Math.random() * 30;
+                this.x = canvas.width;
+                this.y = canvas.height - this.height;
+                this.color = '#ff4d4d';
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+            update() {
+                this.x -= gameSpeed;
+                this.draw();
+            }
+        }
+
+        function spawnObstacle() {
+            if (Math.random() < 0.02) {
+                obstacles.push(new Obstacle());
+            }
+        }
+
+        function checkCollision(dino, obs) {
+            return (
+                dino.x < obs.x + obs.width &&
+                dino.x + dino.width > obs.x &&
+                dino.y < obs.y + obs.height &&
+                dino.y + dino.height > obs.y
+            );
+        }
+
+        function animate() {
+            if (!gameActive) return;
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            dino.update();
+            spawnObstacle();
+
+            obstacles.forEach((obs, index) => {
+                obs.update();
+                if (checkCollision(dino, obs)) {
+                    endGame();
+                }
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(index, 1);
+                    score++;
+                    scoreElement.innerText = `Score: ${score}`;
+                    if (score % 10 === 0) gameSpeed += 0.2;
+                }
+            });
+        }
+
+        function endGame() {
+            gameActive = false;
+            gameOverElement.style.display = 'block';
+        }
+
+        function resetGame() {
+            score = 0;
+            gameSpeed = 5;
+            obstacles = [];
+            gameActive = true;
+            scoreElement.innerText = 'Score: 0';
+            gameOverElement.style.display = 'none';
+            dino.y = canvas.height - dino.height;
+            animate();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                dino.jump();
+            }
+        });
+
+        canvas.addEventListener('touchstart', () => {
+            dino.jump();
+        });
+
+        animate();
+    </script>
+</body>
+</html>
